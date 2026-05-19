@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>pipecat-sarvam-azure-starter</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 720px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    background: #fafafa;
+    color: #222;
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .lead { color: #666; margin-bottom: 1.5rem; }
+  .panel {
+    background: white; padding: 1rem; border-radius: 8px;
+    border: 1px solid #ddd; margin-bottom: 1rem;
+  }
+  label { display: block; margin: 0.5rem 0 0.25rem; font-size: 0.85rem; color: #444; }
+  input, select, textarea {
+    width: 100%; padding: 0.5rem; font-size: 0.95rem;
+    border: 1px solid #ccc; border-radius: 4px;
+    box-sizing: border-box;
+  }
+  textarea { resize: vertical; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  button {
+    padding: 0.6rem 1.2rem; margin-right: 0.5rem;
+    border: none; border-radius: 4px;
+    background: #2563eb; color: white; font-size: 0.95rem;
+    cursor: pointer;
+  }
+  button:disabled { background: #aaa; cursor: not-allowed; }
+  button.stop { background: #dc2626; }
+  .status { font-size: 0.85rem; color: #666; min-height: 1.2rem; }
+  .log {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.8rem;
+    white-space: pre-wrap; max-height: 360px; overflow-y: auto;
+    background: #f4f4f4; padding: 0.5rem; border-radius: 4px;
+  }
+  .bot { color: #15803d; }
+  .user { color: #1d4ed8; }
+  .meta { color: #6b7280; }
+</style>
+</head>
+<body>
+
+<h1>pipecat-sarvam-azure-starter</h1>
+<p class="lead">
+  Browser client for the voice bot. Open <code>POST /connect</code> with the
+  JSON below, then open a WebSocket. Click <b>Start</b>, allow mic access, talk.
+</p>
+
+<div class="panel">
+  <label>Connect body (POST /connect):</label>
+  <textarea id="connectBody" rows="8">{
+  "bot_persona": "tutor",
+  "language_code": "hi",
+  "learner_name": "Ananya",
+  "session_timeout_seconds": 1200
+}</textarea>
+  <div style="margin-top: 1rem;">
+    <button id="startBtn">Start session</button>
+    <button id="stopBtn" class="stop" disabled>Stop</button>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="panel">
+  <label>Conversation log</label>
+  <div class="log" id="log"></div>
+</div>
+
+<script type="module">
+// Minimal client. Uses @pipecat-ai/client-js for the protocol — load from CDN.
+import { PipecatClient } from "https://esm.sh/@pipecat-ai/client-js@1.6.0";
+import { WebSocketTransport } from "https://esm.sh/@pipecat-ai/websocket-transport@1.6.0";
+
+const $ = (id) => document.getElementById(id);
+const log = $("log");
+const status = $("status");
+
+function ts() {
+  const d = new Date();
+  return d.toTimeString().slice(0, 8);
+}
+function append(line, cls = "") {
+  const el = document.createElement("div");
+  if (cls) el.className = cls;
+  el.textContent = `[${ts()}] ${line}`;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+
+let client = null;
+
+async function start() {
+  $("startBtn").disabled = true;
+  $("stopBtn").disabled = false;
+  status.textContent = "Connecting…";
+  log.innerHTML = "";
+
+  let connectBody;
+  try {
+    connectBody = JSON.parse($("connectBody").value);
+  } catch (err) {
+    status.textContent = `Invalid JSON: ${err.message}`;
+    $("startBtn").disabled = false;
+    $("stopBtn").disabled = true;
+    return;
+  }
+
+  const transport = new WebSocketTransport({ serverUrl: "" });
+  client = new PipecatClient({
+    transport,
+    enableMic: true,
+    callbacks: {
+      onConnected: () => { status.textContent = "Connected. Speak when prompted."; append("connected", "meta"); },
+      onDisconnected: () => { status.textContent = "Disconnected."; append("disconnected", "meta"); },
+      onBotTranscript: (data) => append(`bot ▶ ${data.text}`, "bot"),
+      onUserTranscript: (data) => {
+        if (data.final) append(`you ▶ ${data.text}`, "user");
+      },
+      onServerMessage: (data) => append(`server: ${JSON.stringify(data)}`, "meta"),
+      onError: (data) => append(`ERROR: ${JSON.stringify(data)}`, "meta"),
+    },
+  });
+
+  try {
+    // Two-step handshake: POST /connect then open WS at returned ws_url.
+    const r = await fetch("/connect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(connectBody),
+    });
+    if (!r.ok) throw new Error(`POST /connect → ${r.status}`);
+    const { ws_url } = await r.json();
+    const wsBase = window.location.origin.replace(/^http/, "ws");
+    await client.connect({ wsUrl: `${wsBase}${ws_url}` });
+    await client.sendClientMessage("client:mic_ready");
+  } catch (err) {
+    status.textContent = `Error: ${err.message}`;
+    append(`ERROR: ${err.message}`, "meta");
+    $("startBtn").disabled = false;
+    $("stopBtn").disabled = true;
+  }
+}
+
+async function stop() {
+  if (client) {
+    try { await client.sendClientMessage("client:user_turn_end"); } catch {}
+    try { await client.disconnect(); } catch {}
+  }
+  $("startBtn").disabled = false;
+  $("stopBtn").disabled = true;
+}
+
+$("startBtn").addEventListener("click", start);
+$("stopBtn").addEventListener("click", stop);
+</script>
+
+</body>
+</html>

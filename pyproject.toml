@@ -1,0 +1,29 @@
+[project]
+name = "pipecat-sarvam-azure-starter"
+version = "0.1.0"
+description = "Sarvam STT + Azure OpenAI LLM + Sarvam TTS — a working Pipecat voice-agent starter for Indic languages."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Deepak Dhingra", email = "dpkdhingra91@gmail.com"}]
+
+dependencies = [
+    "pipecat-ai[sarvam,azure]>=0.0.50",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "openai>=1.50",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+    "loguru>=0.7",
+]
+
+[project.urls]
+Homepage = "https://github.com/dpkdhingra91/pipecat-sarvam-azure-starter"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["server"]

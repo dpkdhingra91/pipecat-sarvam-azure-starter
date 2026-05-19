@@ -1,0 +1,9 @@
+{
+  "_description": "Hindi conversational tutor. Bot speaks slowly, corrects gently by modeling the right phrasing, never switches to English.",
+  "_curl_example": "curl -X POST http://localhost:7860/connect -H 'Content-Type: application/json' -d @examples/hindi-tutor.json",
+
+  "bot_persona": "tutor",
+  "language_code": "hi",
+  "learner_name": "Ananya",
+  "session_timeout_seconds": 1200
+}

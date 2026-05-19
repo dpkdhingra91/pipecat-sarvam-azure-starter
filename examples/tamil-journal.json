@@ -1,0 +1,9 @@
+{
+  "_description": "Tamil voice journal companion. Listens warmly, asks gentle follow-ups, never lectures, refers to crisis lines if needed.",
+  "_curl_example": "curl -X POST http://localhost:7860/connect -H 'Content-Type: application/json' -d @examples/tamil-journal.json",
+
+  "bot_persona": "journal",
+  "language_code": "ta",
+  "user_name": "Karthik",
+  "session_timeout_seconds": 1800
+}

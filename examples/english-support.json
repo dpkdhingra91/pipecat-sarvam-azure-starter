@@ -1,0 +1,11 @@
+{
+  "_description": "English-speaking customer support bot for a SaaS company. Greets by name, asks clarifying questions, logs tickets for complex issues.",
+  "_curl_example": "curl -X POST http://localhost:7860/connect -H 'Content-Type: application/json' -d @examples/english-support.json",
+
+  "bot_persona": "support",
+  "language_code": "en",
+  "caller_name": "Priya Sharma",
+  "company_name": "Mango Analytics",
+  "product_summary": "A SaaS dashboard for retail inventory forecasting. Customers see daily/weekly demand predictions per SKU per store.",
+  "session_timeout_seconds": 900
+}
